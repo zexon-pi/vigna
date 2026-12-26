@@ -1,0 +1,25 @@
+node_modules
+dist
+shared/dist
+server/dist
+client/dist
+server/data
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.env.*.local
+.vite
+*.log
+client/playwright-report/
+client/test-results/
+
+# Backup and disaster recovery (Phase 2)
+vigna-backups/
+vigna-secrets/
+vigna-staging/
+vigna-phase2c-drill/
+vigna-phase2d-drill/
+vigna-wal-test/
+*.7z

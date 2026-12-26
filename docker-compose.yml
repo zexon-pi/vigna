@@ -1,0 +1,110 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    # Internal-only in production: do not expose Ollama directly on host/public ports.
+    # For local host debugging, use a dev override binding 127.0.0.1:11434:11434.
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - default
+    restart: unless-stopped
+
+  sandbox-runner:
+    build: .
+    command: ["node", "server/dist/sandboxRunnerServer.js"]
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - SANDBOX_BACKEND=process
+      - SANDBOX_ALLOW_HOST_EXECUTION=true
+      - SANDBOX_RUNNER_SECRET=${SANDBOX_RUNNER_SECRET:?SANDBOX_RUNNER_SECRET is required}
+      - SKIP_OLLAMA_WAIT=true
+    networks:
+      - sandbox_internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  automate:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATA_DIR=/app/data
+      - AUTH_SECRET=${AUTH_SECRET:?AUTH_SECRET is required}
+      - MASTER_KEY=${MASTER_KEY:?MASTER_KEY is required}
+      - VIGNA_OLLAMA_BASE_URL=http://ollama:11434
+      - VIGNA_OLLAMA_MODEL=qwen2.5:1.5b
+      - VIGNA_AI_LOCAL_ONLY=${VIGNA_AI_LOCAL_ONLY:-false}
+      - VIGNA_AI_URL=${VIGNA_AI_URL:-}
+      - VIGNA_AI_API_KEY=${VIGNA_AI_API_KEY:-}
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - APP_URL=${APP_URL:-http://localhost:3001}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
+      - SMTP_URL=${SMTP_URL:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - OAUTH_GOOGLE_CLIENT_ID=${OAUTH_GOOGLE_CLIENT_ID:-}
+      - OAUTH_GOOGLE_CLIENT_SECRET=${OAUTH_GOOGLE_CLIENT_SECRET:-}
+      - AI_RATE_LIMIT=${AI_RATE_LIMIT:-20}
+      - WEBHOOK_REQUIRE_SECRET=${WEBHOOK_REQUIRE_SECRET:-true}
+      - METRICS_SECRET=${METRICS_SECRET:-}
+      # Untrusted code runs in the dedicated `sandbox-runner` container over an
+      # internal network with QuickJS Wasm, read-only rootfs, no egress, and no DB/secrets.
+      - SANDBOX_BACKEND=${SANDBOX_BACKEND:-remote}
+      - SANDBOX_RUNNER_URL=${SANDBOX_RUNNER_URL:-http://sandbox-runner:3002}
+      - SANDBOX_RUNNER_SECRET=${SANDBOX_RUNNER_SECRET:?SANDBOX_RUNNER_SECRET is required}
+      - SANDBOX_ALLOW_HOST_EXECUTION=${SANDBOX_ALLOW_HOST_EXECUTION:-false}
+      - SANDBOX_DOCKER_NETWORK=${SANDBOX_DOCKER_NETWORK:-none}
+    # Security hardening: non-root via entrypoint (su-exec vigna), read-only rootfs,
+    # dropped capabilities (only those needed by su-exec restored), no-new-privileges,
+    # resource ceilings, and a small writable tmpfs.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    volumes:
+      - automate_data:/app/data
+    networks:
+      - default
+      - sandbox_internal
+    restart: unless-stopped
+    depends_on:
+      - ollama
+      - sandbox-runner
+
+networks:
+  default:
+  sandbox_internal:
+    internal: true
+
+volumes:
+  automate_data:
+  ollama_models:

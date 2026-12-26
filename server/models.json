@@ -1,0 +1,64 @@
+{
+  "defaultModel": "vigna-core",
+  "timeoutMs": 30000,
+  "models": [
+    {
+      "alias": "vigna-core",
+      "name": "VIGNA Core (Permissive Open Models)",
+      "license": "NVIDIA Open Model License / Apache-2.0",
+      "endpoints": [
+        {
+          "provider": "ollama",
+          "baseUrl": "http://localhost:11434",
+          "modelId": "qwen2.5:1.5b",
+          "freeTier": true,
+          "timeoutMs": 15000
+        },
+        {
+          "provider": "openai-compatible",
+          "baseUrl": "https://integrate.api.nvidia.com/v1",
+          "modelId": "nvidia/nemotron-3.5-bolt-e4b",
+          "apiKeyEnv": "NVIDIA_API_KEY",
+          "freeTier": true,
+          "timeoutMs": 20000
+        },
+        {
+          "provider": "openai-compatible",
+          "baseUrl": "https://integrate.api.nvidia.com/v1",
+          "modelId": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "apiKeyEnv": "NVIDIA_API_KEY",
+          "freeTier": true,
+          "timeoutMs": 25000
+        }
+      ]
+    },
+    {
+      "alias": "vigna-coder",
+      "name": "VIGNA Coder (Apache-2.0)",
+      "license": "Apache-2.0",
+      "endpoints": [
+        {
+          "provider": "openai-compatible",
+          "baseUrl": "https://integrate.api.nvidia.com/v1",
+          "modelId": "qwen/qwen4-35b-a3b",
+          "apiKeyEnv": "NVIDIA_API_KEY",
+          "freeTier": true,
+          "timeoutMs": 25000,
+          "extraBody": {
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            }
+          }
+        },
+        {
+          "provider": "openai-compatible",
+          "baseUrl": "https://integrate.api.nvidia.com/v1",
+          "modelId": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "apiKeyEnv": "NVIDIA_API_KEY",
+          "freeTier": true,
+          "timeoutMs": 25000
+        }
+      ]
+    }
+  ]
+}
